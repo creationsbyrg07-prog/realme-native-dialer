@@ -1,0 +1,162 @@
+================================================================
+  RG Creations Dialer & InCallUI - Setup Guide (Android 17)
+  Owner / Publisher: rgcreations
+================================================================
+
+Release Files:
+  - dialer.apk    (Package: com.rgcreations.dialer)
+  - incallui.apk  (Package: com.rgcreations.incallui)
+
+SHA-256 Checksums:
+  - dialer.apk    : 7316D4546A5245BEFDC137655C600C0FC200930BD96610C428EF38C026925BED
+  - incallui.apk  : A2AD95FB9A168670959AF4A39EF25DB74F3CB45C04ED1998DC83A9253D0E19BE
+
+Signature Verification:
+  - Owner / Issuer : CN=rgcreations, OU=rgcreations, O=rgcreations
+  - Cert SHA-256   : 4370610527c500bd2113c53d75bad8cee00d7764807d1b19b484e574db7b6702
+  - Scheme         : APK Signature Scheme v3
+
+Important Info:
+  - Both APKs are signed by rgcreations with the same certificate so
+    their signature-level IPC permission
+    (com.rgcreations.permission.BIND_CUSTOM_INCALL) is granted
+    automatically when both are installed.
+  - Default Phone App MUST be set to com.rgcreations.incallui
+    (NOT com.rgcreations.dialer). Opening Dialer handles contacts
+    and keypad; InCallUI handles outgoing and incoming call screens.
+  - InCallUI targets Android 17 / Realme UI 17 (minSdkVersion 37).
+  - Call recording is disabled / hidden (Android 17 blocks two-way
+    VOICE_CALL audio capture for unprivileged user apps).
+  - No root, bootloader unlock, or system modifications required.
+
+
+----------------------------------------------------------------
+STEP 1: Download & Install Both APKs on Your Phone
+----------------------------------------------------------------
+Download both dialer.apk and incallui.apk from the GitHub Release,
+then install them using EITHER method below:
+
+Option A - Install directly on your phone (simplest):
+  1. Open File Manager and tap incallui.apk -> Install.
+  2. Tap dialer.apk -> Install.
+  3. Continue to STEP 2 below to finish setup with ADB (required
+     on Realme UI so InCallUI receives the Default Phone role).
+
+Option B - Install directly via ADB (auto-grants runtime permissions):
+  1. Connect your phone with USB Debugging or Wireless Debugging.
+  2. Confirm connection:
+       adb devices
+     (If more than one device is listed, add -s <DEVICE_SERIAL>
+      right after adb in every command below.)
+  3. Install both APKs from the folder where you downloaded them:
+       adb install --no-incremental -r -g incallui.apk
+       adb install --no-incremental -r -g dialer.apk
+
+     Note: --no-incremental prevents Realme UI from dropping apps on
+     user 0, and -g grants runtime & restricted installer-exempt
+     permissions automatically.
+
+
+----------------------------------------------------------------
+STEP 2: Connect ADB (Skip if you used Option B above)
+----------------------------------------------------------------
+Enable Developer options -> USB debugging (or Wireless debugging),
+connect your phone to your PC, and run:
+
+  adb devices
+
+If more than one device appears, add -s <DEVICE_SERIAL> after adb
+in every command below.
+
+
+----------------------------------------------------------------
+STEP 3: Set InCallUI as Default Phone App (REQUIRED)
+----------------------------------------------------------------
+  adb shell cmd role add-role-holder --user 0 android.app.role.DIALER com.rgcreations.incallui
+
+Note:
+  - Do NOT use "telecom set-default-dialer com.rgcreations.incallui"
+    unless you want a locked ADB override. That override takes higher
+    priority than Phone Settings -> Default apps -> Phone app, so
+    switching dialers in Settings will appear to be ignored until
+    cleared.
+  - Using "cmd role add-role-holder" above lets you switch freely
+    between InCallUI and any other phone app in Settings anytime.
+  - If you ever previously set the override, clear it with:
+      adb shell telecom set-default-dialer default
+
+
+----------------------------------------------------------------
+STEP 4: Disable Battery Optimization (Recommended)
+----------------------------------------------------------------
+Prevents Realme UI from killing incoming/outgoing call screens:
+
+  adb shell cmd deviceidle whitelist +com.rgcreations.incallui
+  adb shell cmd deviceidle whitelist +com.rgcreations.dialer
+
+
+----------------------------------------------------------------
+STEP 5: Allow Special & Restricted Permissions (Realme UI)
+----------------------------------------------------------------
+If you installed via Option A (File Manager), grant permissions
+manually on your phone:
+  1. Settings -> Apps -> App management (3 dots -> Show system,
+     or search "InCall" / "Call UI").
+  2. Open InCallUI -> 3 dots -> Allow restricted settings.
+  3. Permissions -> Allow Phone, Call logs, Contacts, SMS,
+     Notifications, Nearby devices, Camera, and Files/Storage.
+  4. Notifications -> Enable Full-screen / Lock screen / Banner.
+  5. Settings -> Apps -> Special app access -> Display over other
+     apps -> Enable for InCallUI.
+  6. Repeat "Allow restricted settings" and Permissions for Dialer
+     (com.rgcreations.dialer).
+
+Optional ADB commands for overlay / full-screen permissions
+(requires Settings -> Developer options -> Disable permission
+ monitoring to be turned ON first on Realme UI):
+
+  adb shell cmd appops set com.rgcreations.incallui SYSTEM_ALERT_WINDOW allow
+  adb shell cmd appops set com.rgcreations.incallui USE_FULL_SCREEN_INTENT allow
+
+
+----------------------------------------------------------------
+STEP 6: Verify Setup
+----------------------------------------------------------------
+  adb shell pm list packages com.rgcreations
+  adb shell cmd role get-role-holders android.app.role.DIALER
+  adb shell telecom get-default-dialer
+
+Expected output:
+  package:com.rgcreations.dialer
+  package:com.rgcreations.incallui
+  com.rgcreations.incallui
+  com.rgcreations.incallui
+
+Optional IPC permission check (Windows PowerShell / CMD):
+  adb shell dumpsys package com.rgcreations.dialer | findstr BIND_CUSTOM_INCALL
+  adb shell dumpsys package com.rgcreations.incallui | findstr BIND_CUSTOM_INCALL
+
+(On macOS / Linux, replace findstr with grep.)
+Both should show: granted=true
+
+
+----------------------------------------------------------------
+STEP 7: Uninstall & Restore Stock Dialer (Optional)
+----------------------------------------------------------------
+If you ever want to go back to the stock Realme / ColorOS dialer:
+
+  adb shell telecom set-default-dialer default
+  adb shell cmd role add-role-holder --user 0 android.app.role.DIALER com.oplus.dialer
+  adb uninstall com.rgcreations.dialer
+  adb uninstall com.rgcreations.incallui
+
+
+----------------------------------------------------------------
+USAGE NOTE
+----------------------------------------------------------------
+Always open the Dialer app (com.rgcreations.dialer) for your keypad,
+call logs, and contacts. InCallUI (com.rgcreations.incallui) opens
+automatically whenever you place or receive a call.
+
+Published by rgcreations.
+================================================================
