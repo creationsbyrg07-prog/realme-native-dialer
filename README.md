@@ -1,134 +1,126 @@
-# RG Creations Dialer & InCallUI (Android 17)
+# RG Creations Dialer & InCallUI
 
-**Owner / Publisher:** `rgcreations`
+A **native Realme UI / ColorOS Dialer & InCallUI experience** packaged as regular user-space Android apps by **rgcreations** — complete with full calling UI, Live Alert banner, contacts management, and **unrooted two-way `VOICE_CALL` call recording**.
 
-User-space Realme UI / ColorOS Dialer and InCallUI apps packaged and signed by **rgcreations** — no root, bootloader unlock, or system partition modifications required.
-
-## Release Files
-
-| File | Package Name | Size | SHA-256 |
-| --- | --- | --- | --- |
-| `dialer.apk` | `com.rgcreations.dialer` | 81,323,229 bytes | `7316D4546A5245BEFDC137655C600C0FC200930BD96610C428EF38C026925BED` |
-| `incallui.apk` | `com.rgcreations.incallui` | 23,487,105 bytes | `A2AD95FB9A168670959AF4A39EF25DB74F3CB45C04ED1998DC83A9253D0E19BE` |
-
-### Signature Verification
-- **Owner / Issuer:** `CN=rgcreations, OU=rgcreations, O=rgcreations`
-- **Certificate SHA-256:** `4370610527c500bd2113c53d75bad8cee00d7764807d1b19b484e574db7b6702`
-- **Scheme:** APK Signature Scheme v3
-
-Both APKs are signed with the same `rgcreations` certificate so their signature-level IPC permission (`com.rgcreations.permission.BIND_CUSTOM_INCALL`) is automatically granted.
-
-## Requirements & Notes
-- **Android version:** Android 17 / Realme UI 17 (`minSdkVersion 37` for `incallui.apk`).
-- **Default Phone app:** Must be set to `com.rgcreations.incallui` (not `com.rgcreations.dialer`). Always open **Dialer** to place calls and view contacts; **InCallUI** automatically opens for outgoing and incoming call screens.
-- **Call recording:** Disabled / hidden because Android 17 blocks two-way `VOICE_CALL` audio capture for unprivileged user apps.
+No root, no bootloader unlock, no Magisk/LSPosed modules, and no system partition modifications required.
 
 ---
 
-## Step 1: Download & Install Both APKs
+## Why This Feels Truly Native
 
-Download **`dialer.apk`** and **`incallui.apk`** from the latest GitHub Release, then install them using either option:
+Unlike generic third-party dialers that try to imitate stock UI, this project ships the authentic dual-app architecture used by Realme UI / ColorOS:
 
-### Option A — Directly on your phone
-1. Open your File Manager and install **`incallui.apk`**.
-2. Install **`dialer.apk`**.
-3. Continue to **Step 2** below to finish setup via ADB.
+| App | Package Name | Role |
+| --- | --- | --- |
+| **Dialer** | `com.rgcreations.dialer` | Keypad, call history, contacts, contact editor, search, call settings, and Call Recording setup entry |
+| **InCallUI** | `com.rgcreations.incallui` | Default Phone role holder — handles incoming, outgoing, and ongoing call screens, lock-screen UI, Live Alert banner, and the call recording engine |
 
-### Option B — Via ADB (recommended, auto-grants runtime permissions)
-Connect your phone with USB Debugging or Wireless Debugging enabled, then run:
+Both APKs are signed with the same **rgcreations** certificate and communicate privately through a signature-level IPC permission (`com.rgcreations.permission.BIND_CUSTOM_INCALL`). You open **Dialer** just like your stock Phone app; **InCallUI** handles every call seamlessly behind the scenes.
+
+---
+
+## Complete Feature Breakdown
+
+### Phone & Dialer (`com.rgcreations.dialer`)
+- **Native Dialpad & Smart Search** — Smooth Realme UI / ColorOS keypad with fast T9/contact lookup and direct call actions.
+- **Call History & Details** — Full native call log view with missed-call tracking, per-contact history, and quick redial/message shortcuts.
+- **Contacts Management** — Native contacts list, editor, contact photos, Omoji photo toggle, default save account selector, and display filtering (*only show contacts with numbers*).
+- **Sorting & Display Options** — Customize name format and sort order, kana sort option, import/export contacts (vCard), SIM contacts management, and duplicate contact merging.
+- **Built-In Settings Hub** — Access **Incoming Call Display** (*Live Alert banner* toggle), **System call settings** (SIM, call forwarding, call waiting), and **Call recording** setup directly inside Dialer Settings.
+- **Full Light & Dark Mode** — Follows system theme automatically using native COUI design tokens.
+
+### In-Call Experience (`com.rgcreations.incallui`)
+- **Authentic Native Call Screens** — Full-screen incoming, outgoing, active, and lock-screen call UI styled natively for Realme UI / ColorOS (including poster/photo call styles and tablet/foldable layouts).
+- **Live Alert Banner** — Floating Live Alert / capsule-style call banner when your phone is unlocked, toggleable right from Dialer Settings.
+- **Complete Call Controls** — Speaker, mute, hold/resume, Bluetooth audio routing, watch audio switch support, keypad (DTMF), add call, merge/conference, and quick SMS reply.
+- **Network & Calling Indicators** — Support for dual-SIM calls, HD / Vo5G status icons, adaptive call volume, and RTT calling.
+- **System Call Settings Shortcut** — Jump straight to carrier settings (SIM, call forwarding, call waiting) from within the app.
+- **Non-Rooted Coexistence** — Keeps your stock system dialer completely untouched; you can switch back anytime from **Settings → Default apps → Phone app**.
+
+### Two-Way Call Recording (No Root)
+ColorOS blocks standard user apps from capturing the remote caller's voice. **RG Creations InCallUI** solves this without root using a self-contained Shizuku (`uid:2000`) capture engine:
+
+- **True Two-Way `VOICE_CALL` Audio** — Records both sides clearly at **16 kHz, mono, 16-bit PCM WAV** directly from `AudioSource.VOICE_CALL` (`src=4`) using proper `com.android.shell` attribution.
+- **Works on Wi-Fi, Mobile Data, or Offline** — Integrates with the [thedjchi Shizuku fork](https://github.com/thedjchi/Shizuku) in local **TCP loopback mode (`127.0.0.1:5555`)**. Once paired once, call recording no longer needs Wi-Fi or an active PC connection.
+- **Automatic Developer Options & USB Debugging Toggle** — Using `WRITE_SECURE_SETTINGS`, pressing **Record** automatically enables Developer Options + USB Debugging, wakes Shizuku over local TCP, and **shuts both back off automatically after the call ends** so banking and UPI apps stay unblocked.
+- **Detached Background Capture Daemon** — Runs audio capture in a standalone detached `uid:2000` daemon (`RgDaemonRecorder`) completely isolated from Shizuku's 5-second `UserService` watchdog, `shizuku_server` restarts, and mid-call network switches (Wi-Fi ↔ mobile data).
+- **Automatic MediaStore Export** — Every completed call recording is finalized cleanly and exported straight to **Internal storage → Recordings → Call Recordings** so it shows up immediately in your Files and Music/Recorder apps.
+- **Audio Tuning & Soft Limiter** — Adjust software **Gain boost** (`1.0x–6.0x`) and toggle the **Soft limiter** to prevent clipping on loud peaks while boosting quiet voices.
+- **Native COUI Call Recording Setup Screen** — Accessible from **Dialer → Settings → Call recording**, styled to match the app's native Light/Dark Settings UI:
+  - Live readiness status summary (*Ready to record calls* / *Setup needed*)
+  - One-tap **Shizuku authorization** status & prompt
+  - Live **Auto-toggle permission** (`WRITE_SECURE_SETTINGS`) status with copyable ADB grant command
+  - Inline **Intent auth key** input & **Save** button for the thedjchi Shizuku fork
+  - **Microphone**, **Notifications**, and **App info** shortcuts
+  - **Gain boost** slider and **Soft limiter** switch
+  - Built-in **Diagnostic logs** (`logs.txt`) viewer with **Copy** and **Clear** controls
+
+---
+
+## How Call Recording Works Under the Hood
+
+```text
+Tap Record during a call
+        │
+        ▼
+Enable Dev Options + USB Debugging (adb_wifi_enabled=0)
+        │
+        ▼
+Wait for TCP 127.0.0.1:5555 → Wake thedjchi Shizuku (Auth Key)
+        │
+        ▼
+Spawn detached uid:2000 daemon (RgDaemonRecorder) via setsid app_process
+        │
+        ▼
+Capture AudioSource.VOICE_CALL (src=4) with com.android.shell attribution
+        │
+        ▼
+Stop / hang up → Finalize WAV header → Export to Recordings/Call Recordings
+        │
+        ▼
+Stop Shizuku + Turn OFF USB Debugging & Developer Options (always, in finally)
+```
+
+---
+
+## Requirements
+
+- **Device / OS:** Realme UI / ColorOS device running **Android 17** (see individual release notes for exact SDK compatibility).
+- **PC with ADB (one-time setup):** Needed once to assign the Default Phone role (`com.rgcreations.incallui`), whitelist battery optimization, and optionally grant `WRITE_SECURE_SETTINGS`.
+- **Call Recording (optional):** Requires the [thedjchi Shizuku fork](https://github.com/thedjchi/Shizuku) (`moe.shizuku.privileged.api`) with **TCP Mode** enabled and your Auth Key saved in **Dialer → Settings → Call recording**.
+
+---
+
+## Security & Trust Model
+
+- **Zero Root / Zero System Edits** — Installs as standard user apps; stock dialer and system partitions remain unmodified.
+- **Same-Signature Private IPC** — `dialer.apk` and `incallui.apk` share the exact `rgcreations` signing key (`CN=rgcreations, OU=rgcreations, O=rgcreations`), preventing unauthorized apps from invoking InCallUI's private components.
+- **Safe for Banking & UPI Apps** — Developer Options and USB Debugging are turned on only for the duration of a recorded call and automatically switched off as soon as recording stops.
+- **Local-Only Audio** — Recordings and diagnostic logs stay strictly on your device. No cloud upload, telemetry, or external recording servers.
+
+---
+
+## Quick Install
+
+Download **`dialer.apk`** and **`incallui.apk`** from the **Releases** page, connect your device via ADB, and run:
 
 ```bash
-adb devices
 adb install --no-incremental -r -g incallui.apk
 adb install --no-incremental -r -g dialer.apk
-```
-
-> If more than one device appears in `adb devices`, add `-s <DEVICE_SERIAL>` right after `adb` in every command.
-
----
-
-## Step 2: Connect ADB *(skip if you used Option B)*
-
-Enable **Developer options → USB debugging** (or **Wireless debugging**), connect your phone to your PC, and verify:
-
-```bash
-adb devices
-```
-
----
-
-## Step 3: Set InCallUI as Default Phone App *(Required)*
-
-```bash
 adb shell cmd role add-role-holder --user 0 android.app.role.DIALER com.rgcreations.incallui
-```
-
-> **Important:** Do **not** run `telecom set-default-dialer com.rgcreations.incallui` for normal setup. That command sets a hidden ADB **override** that takes higher priority than **Settings → Default apps → Phone app**, which causes calls to stay routed to InCallUI even after you switch dialers in Settings.
->
-> Using `cmd role add-role-holder` above lets you freely switch back to any other phone app in Settings anytime. If an override was ever set previously, clear it with:
-> ```bash
-> adb shell telecom set-default-dialer default
-> ```
-
----
-
-## Step 4: Disable Battery Optimization *(Recommended)*
-
-Keeps Realme UI from killing incoming/outgoing call screens in the background:
-
-```bash
+adb shell pm grant com.rgcreations.incallui android.permission.WRITE_SECURE_SETTINGS
 adb shell cmd deviceidle whitelist +com.rgcreations.incallui
 adb shell cmd deviceidle whitelist +com.rgcreations.dialer
 ```
 
----
-
-## Step 5: Permissions on Realme UI
-
-If you installed via **Option A** (File Manager), grant permissions manually on your phone:
-1. **Settings → Apps → App management** *(tap ⋮ → Show system, or search "InCall" / "Call UI")*.
-2. Open **InCallUI** → **⋮ → Allow restricted settings**.
-3. **Permissions** → Allow **Phone**, **Call logs**, **Contacts**, **SMS**, **Notifications**, **Nearby devices**, **Camera**, and **Files/Storage**.
-4. **Notifications** → Enable **Full-screen / Lock screen / Banner**.
-5. **Settings → Apps → Special app access → Display over other apps** → Enable for **InCallUI**.
-6. Repeat **Allow restricted settings** and **Permissions** for **Dialer** (`com.rgcreations.dialer`).
-
-Optional ADB overlay / full-screen commands *(enable **Developer options → Disable permission monitoring** on Realme UI first)*:
-
-```bash
-adb shell cmd appops set com.rgcreations.incallui SYSTEM_ALERT_WINDOW allow
-adb shell cmd appops set com.rgcreations.incallui USE_FULL_SCREEN_INTENT allow
-```
+For full step-by-step instructions, Realme UI restricted settings, Shizuku TCP mode setup, troubleshooting, and restoring the stock dialer, read **[SETUP.md](SETUP.md)**.
+For version-by-version release notes and SHA-256 checksums, read **[CHANGELOG.md](CHANGELOG.md)**.
 
 ---
 
-## Step 6: Verify Setup
+## Notes & Disclaimer
 
-```bash
-adb shell pm list packages com.rgcreations
-adb shell cmd role get-role-holders android.app.role.DIALER
-adb shell telecom get-default-dialer
-```
-
-Expected output:
-```text
-package:com.rgcreations.dialer
-package:com.rgcreations.incallui
-com.rgcreations.incallui
-com.rgcreations.incallui
-```
-
----
-
-## Restore Stock Dialer *(Optional)*
-
-```bash
-adb shell telecom set-default-dialer default
-adb shell cmd role add-role-holder --user 0 android.app.role.DIALER com.oplus.dialer
-adb uninstall com.rgcreations.dialer
-adb uninstall com.rgcreations.incallui
-```
-
----
+- Always open **Dialer** (`com.rgcreations.dialer`) for contacts, call history, and keypad. **InCallUI** (`com.rgcreations.incallui`) must hold the Default Phone role so active calls display properly.
+- Call recording laws differ by country and state. Ensure you comply with local laws and obtain consent where required before recording calls.
 
 *Published by **rgcreations**.*
